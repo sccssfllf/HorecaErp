@@ -1,0 +1,37 @@
+## .NET / C#
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Node / Frontend
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+## OS / IDE
+Thumbs.db
+[Dd]esktop.ini
+.DS_Store
+.idea/
+
+## Docker / Local DB persistent data
+postgres_data/
+redis_data/
+nats_data/
+*.db-shm
+*.db-wal
+
+.env
+.agents/

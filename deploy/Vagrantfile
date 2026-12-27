@@ -1,0 +1,76 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# ==============================================================================
+# Vagrantfile: Multi-Machine Physical VM Topology for Chapter 4 Experiments
+# 4 Isolated Hardware-Virtual Nodes with Restricted CPU & RAM Allocation
+# ==============================================================================
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+
+  # ----------------------------------------------------------------------------
+  # Node 1: Core ERP Central Server (1 vCPU, 1024 MB RAM)
+  # ----------------------------------------------------------------------------
+  config.vm.define "server-node" do |server|
+    server.vm.hostname = "server-node"
+    server.vm.network "private_network", ip: "192.168.56.10"
+    server.vm.provider "virtualbox" do |vb|
+      vb.cpus = 1
+      vb.memory = 1024
+      vb.name = "horeca-server-node"
+    end
+    server.vm.provision "shell", inline: <<-SHELL
+      echo "Configuring Server Node with 1 vCPU and 1024MB RAM..."
+      apt-get update -y && apt-get install -y curl iptables iproute2
+    SHELL
+  end
+
+  # ----------------------------------------------------------------------------
+  # Node 2: Waiter Tablet 1 (1 vCPU, 512 MB RAM)
+  # ----------------------------------------------------------------------------
+  config.vm.define "waiter-node-1" do |node|
+    node.vm.hostname = "waiter-node-1"
+    node.vm.network "private_network", ip: "192.168.56.21"
+    node.vm.provider "virtualbox" do |vb|
+      vb.cpus = 1
+      vb.memory = 512
+      vb.name = "horeca-waiter-1"
+    end
+    node.vm.provision "shell", inline: <<-SHELL
+      apt-get update -y && apt-get install -y iproute2 iptables
+    SHELL
+  end
+
+  # ----------------------------------------------------------------------------
+  # Node 3: Waiter Tablet 2 (1 vCPU, 512 MB RAM)
+  # ----------------------------------------------------------------------------
+  config.vm.define "waiter-node-2" do |node|
+    node.vm.hostname = "waiter-node-2"
+    node.vm.network "private_network", ip: "192.168.56.22"
+    node.vm.provider "virtualbox" do |vb|
+      vb.cpus = 1
+      vb.memory = 512
+      vb.name = "horeca-waiter-2"
+    end
+    node.vm.provision "shell", inline: <<-SHELL
+      apt-get update -y && apt-get install -y iproute2 iptables
+    SHELL
+  end
+
+  # ----------------------------------------------------------------------------
+  # Node 4: Kitchen KDS Display (1 vCPU, 512 MB RAM)
+  # ----------------------------------------------------------------------------
+  config.vm.define "kitchen-node" do |node|
+    node.vm.hostname = "kitchen-node"
+    node.vm.network "private_network", ip: "192.168.56.30"
+    node.vm.provider "virtualbox" do |vb|
+      vb.cpus = 1
+      vb.memory = 512
+      vb.name = "horeca-kitchen"
+    end
+    node.vm.provision "shell", inline: <<-SHELL
+      apt-get update -y && apt-get install -y iproute2 iptables
+    SHELL
+  end
+end

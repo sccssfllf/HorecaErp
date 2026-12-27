@@ -1,0 +1,161 @@
+version: '3.8'
+
+# ==============================================================================
+# Master Thesis Experiment: Resource-Constrained Distributed Node Topology
+# Modeling low-spec hardware (1 vCPU, 1 GB RAM for Server; 0.5 vCPU, 512MB RAM for Clients)
+# ==============================================================================
+
+networks:
+  restaurant-lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.1.0/24
+  kitchen-lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.2.0/24
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+
+services:
+  # ----------------------------------------------------------------------------
+  # NODE 1: Core ERP Server Node (1 vCPU, 1024 MB RAM)
+  # ----------------------------------------------------------------------------
+  server-node:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0-preview
+    container_name: horeca-server-node
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    networks:
+      restaurant-lan:
+        ipv4_address: 172.28.1.10
+      kitchen-lan:
+        ipv4_address: 172.28.2.10
+    ports:
+      - "5001:5001" # Inventory Service
+      - "5002:5002" # Order Service
+      - "5003:5003" # Fiscal Service
+      - "4222:4222" # NATS JetStream
+      - "6379:6379" # Redis
+      - "5432:5432" # PostgreSQL
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - NATS_URL=nats://172.28.1.10:4222
+      - REDIS_URL=172.28.1.10:6379
+      - DB_CONNECTION=Host=172.28.1.10;Port=5432;Database=horeca_db;Username=horeca_user;Password=horeca_password
+
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: horeca-postgres-node
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 384M
+    networks:
+      restaurant-lan:
+        ipv4_address: 172.28.1.11
+    environment:
+      POSTGRES_USER: horeca_user
+      POSTGRES_PASSWORD: horeca_password
+      POSTGRES_DB: horeca_db
+    volumes:
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+      - postgres_data:/var/lib/postgresql/data
+
+  nats-broker:
+    image: nats:latest
+    container_name: horeca-nats-node
+    command: ["-js", "-m", "8222"]
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+    networks:
+      restaurant-lan:
+        ipv4_address: 172.28.1.12
+    volumes:
+      - nats_data:/data
+
+  redis-cache:
+    image: redis:7-alpine
+    container_name: horeca-redis-node
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+    networks:
+      restaurant-lan:
+        ipv4_address: 172.28.1.13
+    volumes:
+      - redis_data:/data
+
+  # ----------------------------------------------------------------------------
+  # NODE 2: Waiter Tablet 1 (0.5 vCPU, 512 MB RAM) - Hall Area A
+  # ----------------------------------------------------------------------------
+  waiter-node-1:
+    image: nginx:alpine
+    container_name: horeca-waiter-node-1
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    networks:
+      restaurant-lan:
+        ipv4_address: 172.28.1.21
+    ports:
+      - "3001:80"
+    volumes:
+      - ../clients/waiter-app/dist:/usr/share/nginx/html:ro
+
+  # ----------------------------------------------------------------------------
+  # NODE 3: Waiter Tablet 2 (0.5 vCPU, 512 MB RAM) - Hall Area B (Terrace)
+  # ----------------------------------------------------------------------------
+  waiter-node-2:
+    image: nginx:alpine
+    container_name: horeca-waiter-node-2
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    networks:
+      restaurant-lan:
+        ipv4_address: 172.28.1.22
+    ports:
+      - "3004:80"
+    volumes:
+      - ../clients/waiter-app/dist:/usr/share/nginx/html:ro
+
+  # ----------------------------------------------------------------------------
+  # NODE 4: Kitchen Display KDS (0.5 vCPU, 512 MB RAM) - Kitchen Pass
+  # ----------------------------------------------------------------------------
+  kitchen-node:
+    image: nginx:alpine
+    container_name: horeca-kitchen-node
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    networks:
+      kitchen-lan:
+        ipv4_address: 172.28.2.30
+    ports:
+      - "3003:80"
+    volumes:
+      - ../clients/kds-display/dist:/usr/share/nginx/html:ro

@@ -1,0 +1,16 @@
+{
+  "short_name": "WaiterPOS",
+  "name": "HoReCa Waiter Tablet PWA",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#111827",
+  "theme_color": "#3b82f6",
+  "display": "standalone",
+  "orientation": "landscape"
+}

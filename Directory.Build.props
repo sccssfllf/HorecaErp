@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Disable generating unsigned native AppHost .exe files to avoid Windows Application Control / Smart App Control policy blocks -->
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+</Project>

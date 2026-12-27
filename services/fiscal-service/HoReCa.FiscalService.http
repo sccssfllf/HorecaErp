@@ -1,0 +1,6 @@
+@HoReCa.FiscalService_HostAddress = http://localhost:5062
+
+GET {{HoReCa.FiscalService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
